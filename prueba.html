@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicación con API Externa</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--dark);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 1s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .language-switcher {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .lang-btn {
+            padding: 8px 16px;
+            background: var(--light);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: bold;
+        }
+        
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 25px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: var(--transition);
+            text-decoration: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-success {
+            background-color: var(--secondary);
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .api-data {
+            background-color: var(--light);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            transition: var(--transition);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .loading-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        .error-message {
+            display: none;
+            background-color: #ffebee;
+            color: var(--danger);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid var(--danger);
+        }
+        
+        .data-item {
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .data-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .data-title {
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .view-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .view-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: var(--light);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: bold;
+        }
+        
+        .view-btn.active {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .grid-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        
+        .list-view .data-item {
+            display: block;
+        }
+        
+        .grid-view .data-item {
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--dark);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease forwards;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                gap: 20px;
+            }
+            
+            .card-body {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1 id="app-title">Aplicación con API Externa</h1>
+                <p id="app-subtitle">Conectando con API de frases y reproduciendo video</p>
+            </div>
+            <div class="language-switcher">
+                <button class="lang-btn active" data-lang="es">Español</button>
+                <button class="lang-btn" data-lang="en">English</button>
+            </div>
+        </header>
+        
+        <div class="card">
+            <div class="card-header">
+                <span id="video-title">Reproductor de Video</span>
+            </div>
+            <div class="card-body">
+                <div class="video-container">
+                    <iframe src="videoraton2.mp4" 
+                            frameborder="0" 
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                            allowfullscreen>
+                    </iframe>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <span id="api-title">Frases Inspiradoras</span>
+                <button id="refresh-btn" class="btn btn-success">Nueva Frase</button>
+            </div>
+            <div class="card-body">
+                <div class="view-controls">
+                    <button class="view-btn active" data-view="list">Vista Lista</button>
+                    <button class="view-btn" data-view="grid">Vista Grid</button>
+                </div>
+                
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p id="loading-text">Cargando frase...</p>
+                </div>
+                
+                <div class="error-message">
+                    <p id="error-text">Error al cargar los datos. Verifica tu conexión a internet e intenta nuevamente.</p>
+                </div>
+                
+                <div id="api-data" class="api-data list-view">
+                    <!-- Los datos de la API se cargarán aquí -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p id="footer-text">Aplicación desarrollada para demostrar integración con API y reproducción de video</p>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de traducción
+        const translations = {
+            es: {
+                "app-title": "Aplicación con API Externa",
+                "app-subtitle": "Conectando con API de frases y reproduciendo video",
+                "video-title": "Reproductor de Video",
+                "api-title": "Frases Inspiradoras",
+                "refresh-btn": "Nueva Frase",
+                "list-view": "Vista Lista",
+                "grid-view": "Vista Grid",
+                "loading-text": "Cargando frase...",
+                "error-text": "Error al cargar los datos. Verifica tu conexión a internet e intenta nuevamente.",
+                "footer-text": "Aplicación desarrollada para demostrar integración con API y reproducción de video"
+            },
+            en: {
+                "app-title": "Application with External API",
+                "app-subtitle": "Connecting with quotes API and playing video",
+                "video-title": "Video Player",
+                "api-title": "Inspirational Quotes",
+                "refresh-btn": "New Quote",
+                "list-view": "List View",
+                "grid-view": "Grid View",
+                "loading-text": "Loading quote...",
+                "error-text": "Error loading data. Check your internet connection and try again.",
+                "footer-text": "Application developed to demonstrate API integration and video playback"
+            }
+        };
+
+        // Base de datos de frases en español
+        const frasesEspanol = [
+            {
+                frase: "La vida es lo que pasa mientras estás ocupado haciendo otros planes.",
+                autor: "John Lennon"
+            },
+            {
+                frase: "El único modo de hacer un gran trabajo es amar lo que haces.",
+                autor: "Steve Jobs"
+            },
+            {
+                frase: "No cuentes los días, haz que los días cuenten.",
+                autor: "Muhammad Ali"
+            },
+            {
+                frase: "La mejor venganza es un éxito masivo.",
+                autor: "Frank Sinatra"
+            },
+            {
+                frase: "La vida es 10% lo que me ocurre y 90% cómo reacciono a ello.",
+                autor: "Charles R. Swindoll"
+            },
+            {
+                frase: "Si puedes soñarlo, puedes hacerlo.",
+                autor: "Walt Disney"
+            },
+            {
+                frase: "El éxito no es la clave de la felicidad. La felicidad es la clave del éxito.",
+                autor: "Albert Schweitzer"
+            },
+            {
+                frase: "No hay sustituto para el trabajo duro.",
+                autor: "Thomas Edison"
+            },
+            {
+                frase: "La única forma de hacer un gran trabajo es amar lo que haces.",
+                autor: "Steve Jobs"
+            },
+            {
+                frase: "La creatividad es la inteligencia divirtiéndose.",
+                autor: "Albert Einstein"
+            },
+            {
+                frase: "El futuro pertenece a quienes creen en la belleza de sus sueños.",
+                autor: "Eleanor Roosevelt"
+            },
+            {
+                frase: "La educación es el arma más poderosa que puedes usar para cambiar el mundo.",
+                autor: "Nelson Mandela"
+            }
+        ];
+
+        // Base de datos de frases en inglés
+        const quotesEnglish = [
+            {
+                frase: "Life is what happens to you while you're busy making other plans.",
+                autor: "John Lennon"
+            },
+            {
+                frase: "The only way to do great work is to love what you do.",
+                autor: "Steve Jobs"
+            },
+            {
+                frase: "Don't count the days, make the days count.",
+                autor: "Muhammad Ali"
+            },
+            {
+                frase: "The best revenge is massive success.",
+                autor: "Frank Sinatra"
+            },
+            {
+                frase: "Life is 10% what happens to me and 90% of how I react to it.",
+                autor: "Charles R. Swindoll"
+            },
+            {
+                frase: "If you can dream it, you can do it.",
+                autor: "Walt Disney"
+            },
+            {
+                frase: "Success is not the key to happiness. Happiness is the key to success.",
+                autor: "Albert Schweitzer"
+            },
+            {
+                frase: "There is no substitute for hard work.",
+                autor: "Thomas Edison"
+            },
+            {
+                frase: "The only way to do great work is to love what you do.",
+                autor: "Steve Jobs"
+            },
+            {
+                frase: "Creativity is intelligence having fun.",
+                autor: "Albert Einstein"
+            },
+            {
+                frase: "The future belongs to those who believe in the beauty of their dreams.",
+                autor: "Eleanor Roosevelt"
+            },
+            {
+                frase: "Education is the most powerful weapon which you can use to change the world.",
+                autor: "Nelson Mandela"
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const apiDataContainer = document.getElementById('api-data');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const loadingElement = document.querySelector('.loading');
+            const errorElement = document.querySelector('.error-message');
+            const viewButtons = document.querySelectorAll('.view-btn');
+            const langButtons = document.querySelectorAll('.lang-btn');
+            
+            // Elementos de texto para traducción
+            const textElements = {
+                'app-title': document.getElementById('app-title'),
+                'app-subtitle': document.getElementById('app-subtitle'),
+                'video-title': document.getElementById('video-title'),
+                'api-title': document.getElementById('api-title'),
+                'loading-text': document.getElementById('loading-text'),
+                'error-text': document.getElementById('error-text'),
+                'footer-text': document.getElementById('footer-text'),
+                'refresh-btn': document.getElementById('refresh-btn'),
+                'list-view': document.querySelector('[data-view="list"]'),
+                'grid-view': document.querySelector('[data-view="grid"]')
+            };
+            
+            let currentView = 'list';
+            let currentLang = 'es';
+            let frasesActuales = [...frasesEspanol];
+            
+            // Función para cambiar idioma
+            function changeLanguage(lang) {
+                currentLang = lang;
+                frasesActuales = lang === 'es' ? [...frasesEspanol] : [...quotesEnglish];
+                
+                // Actualizar botones de idioma activos
+                langButtons.forEach(btn => {
+                    if (btn.dataset.lang === lang) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                // Actualizar todos los textos
+                Object.keys(textElements).forEach(key => {
+                    if (textElements[key] && translations[lang][key]) {
+                        textElements[key].textContent = translations[lang][key];
+                    }
+                });
+                
+                // Actualizar título de la página
+                document.title = translations[lang]["app-title"];
+                
+                // Actualizar las frases mostradas
+                if (apiDataContainer.children.length > 0) {
+                    fetchAPIData();
+                }
+            }
+            
+            // Event listeners para botones de idioma
+            langButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    changeLanguage(this.dataset.lang);
+                });
+            });
+            
+            // Función para cambiar entre vistas
+            function changeView(viewType) {
+                currentView = viewType;
+                apiDataContainer.className = `api-data ${viewType}-view`;
+                
+                // Actualizar botones activos
+                viewButtons.forEach(btn => {
+                    if (btn.dataset.view === viewType) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+            
+            // Event listeners para botones de vista
+            viewButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    changeView(this.dataset.view);
+                });
+            });
+            
+            // Función para mostrar/ocultar elementos de carga y error
+            function toggleUIElements(showLoading, showError) {
+                loadingElement.style.display = showLoading ? 'block' : 'none';
+                errorElement.style.display = showError ? 'block' : 'none';
+                apiDataContainer.style.display = showError || showLoading ? 'none' : 'block';
+            }
+            
+            // Función para obtener datos de la API (simulada con nuestro array)
+            function fetchAPIData() {
+                toggleUIElements(true, false);
+                
+                // Simular una llamada a API con timeout
+                setTimeout(() => {
+                    try {
+                        // Seleccionar frases aleatorias
+                        const frasesAleatorias = [];
+                        const indicesUsados = new Set();
+                        
+                        // Seleccionar 6 frases únicas
+                        while (frasesAleatorias.length < 6 && indicesUsados.size < frasesActuales.length) {
+                            const indiceAleatorio = Math.floor(Math.random() * frasesActuales.length);
+                            
+                            if (!indicesUsados.has(indiceAleatorio)) {
+                                indicesUsados.add(indiceAleatorio);
+                                frasesAleatorias.push(frasesActuales[indiceAleatorio]);
+                            }
+                        }
+                        
+                        displayAPIData(frasesAleatorias);
+                        toggleUIElements(false, false);
+                    } catch (error) {
+                        console.error('Error al obtener datos:', error);
+                        toggleUIElements(false, true);
+                    }
+                }, 800); // Simular un retardo de red
+            }
+            
+            // Función para mostrar los datos
+            function displayAPIData(data) {
+                apiDataContainer.innerHTML = '';
+                
+                data.forEach(item => {
+                    const dataItem = document.createElement('div');
+                    dataItem.className = 'data-item fade-in';
+                    
+                    dataItem.innerHTML = `
+                        <div class="data-title">"${item.frase}"</div>
+                        <div><strong>— ${item.autor}</strong></div>
+                    `;
+                    
+                    // Añadir efecto de animación al hacer clic
+                    dataItem.addEventListener('click', function() {
+                        this.style.backgroundColor = '#e8f4fc';
+                        setTimeout(() => {
+                            this.style.backgroundColor = '';
+                        }, 300);
+                    });
+                    
+                    apiDataContainer.appendChild(dataItem);
+                });
+                
+                // Añadir animación de entrada a los elementos
+                const items = apiDataContainer.querySelectorAll('.data-item');
+                items.forEach((item, index) => {
+                    item.style.opacity = '0';
+                    item.style.transform = 'translateY(20px)';
+                    
+                    setTimeout(() => {
+                        item.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                        item.style.opacity = '1';
+                        item.style.transform = 'translateY(0)';
+                    }, index * 100);
+                });
+            }
+            
+            // Event listener para el botón de actualización
+            refreshBtn.addEventListener('click', fetchAPIData);
+            
+            // Cargar datos iniciales
+            fetchAPIData();
+        });
+    </script>
+</body>
+</html>
